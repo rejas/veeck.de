@@ -4,6 +4,9 @@ packages:
   - .
 overrides:
   'yaml': '^2.8.3'
+  # tar 7.x has unpatched advisories (fixed only in 8.x); pulled in by
+  # @astrojs/netlify via @vercel/nft and @mapbox/node-pre-gyp.
+  'tar': '^8.0.5'
 # pnpm 11 requires an explicit decision on which dependencies may run
 # install/build scripts. None are needed for our build: these packages ship
 # prebuilt binaries, and under pnpm 10 they were all ignored while the build
