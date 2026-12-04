@@ -11,6 +11,8 @@ export const backgrounds: Background[] = [trianglify, particles, perlin, topogra
 export const CLASSIC = 'classic';
 export const DEFAULT_BACKGROUND = perlin.id;
 export const STORAGE_KEY = 'background';
+/** 'on' | 'off'; when unset, motion follows prefers-reduced-motion. */
+export const MOTION_KEY = 'background-motion';
 
 export const options = [...backgrounds.map(({ id, label }) => ({ id, label })), { id: CLASSIC, label: 'Classic' }];
 

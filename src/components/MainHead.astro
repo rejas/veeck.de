@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import { SEO } from 'astro-seo';
 import { getImagePath } from 'astro-opengraph-images';
-import { DEFAULT_BACKGROUND, STORAGE_KEY, options } from '../backgrounds/registry';
+import { DEFAULT_BACKGROUND, MOTION_KEY, STORAGE_KEY, options } from '../backgrounds/registry';
 
 interface Props {
 	title?: string | undefined;
@@ -72,17 +72,28 @@ const locale = ogLocale[lang] ?? 'en_US';
 
 <script
 	is:inline
-	define:vars={{ BG_KEY: STORAGE_KEY, BG_DEFAULT: DEFAULT_BACKGROUND, BG_IDS: options.map((o) => o.id) }}
+	define:vars={{
+		BG_KEY: STORAGE_KEY,
+		BG_MOTION_KEY: MOTION_KEY,
+		BG_DEFAULT: DEFAULT_BACKGROUND,
+		BG_IDS: options.map((o) => o.id),
+	}}
 >
 	// Apply the stored background choice before first paint (no flash of the
 	// classic image art). Rendering itself happens in Background.astro.
 	let storedBg = null;
+	let storedMotion = null;
 	try {
 		storedBg = localStorage.getItem(BG_KEY);
+		storedMotion = localStorage.getItem(BG_MOTION_KEY);
 	} catch {
 		// storage unavailable
 	}
 	document.documentElement.dataset.bg = BG_IDS.includes(storedBg) ? storedBg : BG_DEFAULT;
+	// An explicit choice in the picker wins; otherwise follow the OS setting.
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	document.documentElement.dataset.motion =
+		storedMotion === 'on' || storedMotion === 'off' ? storedMotion : reducedMotion ? 'off' : 'on';
 </script>
 
 <script is:inline>

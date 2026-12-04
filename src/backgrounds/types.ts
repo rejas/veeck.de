@@ -6,9 +6,11 @@
  * handled centrally in `controller.ts`, so a background never touches the DOM
  * outside the canvas it is given.
  *
- * Step 1 only implements `render` (a static frame). The animated step will add
- * optional `start`/`stop` hooks to this interface; the controller already owns
- * the lifecycle so modules stay drop-in.
+ * A background always provides `render` (one static frame, used when motion
+ * is off or reduced). It may also provide `animate`, which sets up a scene on
+ * the given context and returns a `frame` function; the controller owns the
+ * loop (start/stop, frame-rate cap, pausing in hidden tabs), so modules never
+ * call requestAnimationFrame themselves.
  */
 
 export type RGB = [number, number, number];
@@ -37,6 +39,14 @@ export interface RenderContext {
 export interface Background {
 	id: string;
 	label: string;
-	/** Paint one static frame. May be async (e.g. waiting for an image). */
-	render(rc: RenderContext): void | Promise<void>;
+	/** Paint one static frame. */
+	render(rc: RenderContext): void;
+	/** Optional animated version. `frame` gets seconds since start and since the last frame. */
+	animate?(rc: RenderContext): Animation;
+	/** Frame-rate cap for the animation (default 24). Heavier scenes use less. */
+	fps?: number;
+}
+
+export interface Animation {
+	frame(time: number, delta: number): void;
 }
