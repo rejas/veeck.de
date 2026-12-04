@@ -47,7 +47,14 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		const delta = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
 		lastFrame = now;
 		if (!startTime) startTime = now;
-		animation.frame((now - startTime) / 1000, delta);
+		try {
+			animation.frame((now - startTime) / 1000, delta);
+		} catch (error) {
+			// Fall back to the static frame instead of failing on every frame.
+			console.warn('[background] animation failed, stopping it', error);
+			animation = undefined;
+			stop();
+		}
 	}
 
 	function play() {
@@ -111,6 +118,27 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 	});
 	forcedColors.addEventListener('change', () => render());
 
+	// Re-render when the pixel density changes (window moved to another
+	// screen, browser zoom); a resize event does not always fire for that.
+	let dprQuery: MediaQueryList | undefined;
+	const watchDpr = () => {
+		dprQuery?.removeEventListener('change', onDprChange);
+		dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+		dprQuery.addEventListener('change', onDprChange);
+	};
+	function onDprChange() {
+		watchDpr();
+		render();
+	}
+	watchDpr();
+
+	// Follow OS-level reduced-motion changes while the page is open, unless
+	// the visitor made an explicit choice with the play/pause button.
+	window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
+		if (read('localStorage', MOTION_KEY)) return;
+		root.dataset.motion = event.matches ? 'off' : 'on';
+	});
+
 	// Pause while the tab is hidden.
 	document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
 
@@ -136,7 +164,18 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		}
 	});
 
-	render();
+	// Painting the first frame can take a few hundred milliseconds on slow
+	// phones; do it after the page has painted so it never delays content.
+	if ('requestIdleCallback' in window) requestIdleCallback(() => render(), { timeout: 600 });
+	else setTimeout(render, 50);
+}
+
+function read(storage: 'localStorage' | 'sessionStorage', key: string) {
+	try {
+		return window[storage].getItem(key);
+	} catch {
+		return null;
+	}
 }
 
 function store(storage: 'localStorage' | 'sessionStorage', key: string, value: string) {

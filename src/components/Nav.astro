@@ -36,7 +36,7 @@ const isCurrentPage = (href: string) => {
 		<div class="header-actions">
 			{iconLinks.map(({ href, icon, label }) => (
 				<a href={href} class="social icon-button" target="_blank" rel="noopener noreferrer">
-					<span class="sr-only">{label}</span>
+					<span class="sr-only">{label} (opens in a new tab)</span>
 					<Icon icon={icon} />
 				</a>
 			))}
@@ -70,7 +70,7 @@ const isCurrentPage = (href: string) => {
 			<div class="socials">
 				{iconLinks.map(({ href, icon, label }) => (
 					<a href={href} class="social icon-button" target="_blank" rel="noopener noreferrer">
-						<span class="sr-only">{label}</span>
+						<span class="sr-only">{label} (opens in a new tab)</span>
 						<Icon icon={icon} />
 					</a>
 				))}
@@ -91,7 +91,7 @@ const isCurrentPage = (href: string) => {
 			<div class="socials">
 				{iconLinks.map(({ href, icon, label }) => (
 					<a href={href} class="social icon-button" target="_blank" rel="noopener noreferrer">
-						<span class="sr-only">{label}</span>
+						<span class="sr-only">{label} (opens in a new tab)</span>
 						<Icon icon={icon} />
 					</a>
 				))}

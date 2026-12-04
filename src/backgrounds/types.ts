@@ -18,10 +18,16 @@ export type RGB = [number, number, number];
 export interface Palette {
 	/** Page background colour (`--gray-999`). */
 	base: RGB;
-	/** Accent colours from light to dark, already toned down against `base`. */
+	/** Accent colours from light to dark, toned down against `base`; readable under text. */
 	accents: RGB[];
-	/** Raw accent colours (`--accent-light/regular/dark`) for fine details. */
-	raw: { light: RGB; regular: RGB; dark: RGB };
+	/**
+	 * Accent colours (`--accent-light/regular/dark`) for lines and dots, as
+	 * strong as possible while text on top stays readable. Overlapping strokes
+	 * can at most reach these colours.
+	 */
+	lines: { light: RGB; regular: RGB; dark: RGB };
+	/** Pull any colour towards `base` until text on it meets WCAG AA. */
+	readable(color: RGB): RGB;
 	dark: boolean;
 }
 

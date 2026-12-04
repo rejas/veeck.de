@@ -11,11 +11,13 @@ import { mix, rgba, sampleGradient } from './util';
  * outwards (an endless flight into the tunnel) while the spiral slowly turns.
  */
 function scene({ ctx, width, height, palette, random }: RenderContext) {
-	const { base, raw, dark } = palette;
+	const { base, lines, readable, dark } = palette;
 	// Light and shadow tones, kept close to the page background for readability.
-	const tones: RGB[] = dark
-		? [base, mix(base, raw.regular, 0.45), mix(base, raw.dark, 0.6)]
-		: [mix(base, raw.regular, 0.42), mix(base, raw.light, 0.22), base];
+	const tones: RGB[] = (
+		dark
+			? [base, mix(base, lines.regular, 0.6), lines.dark]
+			: [mix(base, lines.regular, 0.7), mix(base, lines.light, 0.35), base]
+	).map(readable);
 	const background = rgba(base);
 
 	// Vanishing point up and to the right, like looking up into the facade.

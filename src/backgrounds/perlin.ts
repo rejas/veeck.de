@@ -26,7 +26,7 @@ export const perlin: Background = {
 		const maxSpeed = 1.4;
 		// Short trails from many particles give an even, hair-like texture; long
 		// trails would all collapse into the field's few attractor lines.
-		const steps = 70;
+		const steps = 55;
 		const alpha = palette.dark ? 0.16 : 0.12;
 
 		const cols = Math.floor(width / scl) + 1;
@@ -40,8 +40,8 @@ export const perlin: Background = {
 			}
 		}
 
-		const colors: RGB[] = [palette.raw.light, palette.raw.regular];
-		const count = Math.min(3500, Math.round((width * height) / 350));
+		const colors: RGB[] = [palette.lines.light, palette.lines.regular];
+		const count = Math.min(3000, Math.round((width * height) / 450));
 		ctx.lineWidth = 1;
 		ctx.lineCap = 'round';
 
@@ -89,7 +89,7 @@ function animateFlow({ ctx, width, height, palette, random }: RenderContext): An
 	const cols = Math.floor(width / scl) + 1;
 	const rows = Math.floor(height / scl) + 1;
 	const field = new Float32Array(cols * rows * 2);
-	const strokes = [rgba(palette.raw.light, alpha), rgba(palette.raw.regular, alpha)];
+	const strokes = [rgba(palette.lines.light, alpha), rgba(palette.lines.regular, alpha)];
 	const count = Math.min(1400, Math.round((width * height) / 800));
 
 	const particles = Array.from({ length: count }, (_, i) => {
@@ -101,16 +101,33 @@ function animateFlow({ ctx, width, height, palette, random }: RenderContext): An
 	ctx.lineWidth = 1;
 	ctx.lineCap = 'round';
 
+	let sinceCleanup = 0;
+
 	return {
 		frame(time, delta) {
 			const steps = delta * 60; // movement independent of the frame-rate cap
+			const fade = Math.min(1, 0.012 * steps);
 
 			// Dissolve old trails. The canvas sits on the page background, so
 			// erasing to transparent reveals exactly the same colour.
 			ctx.globalCompositeOperation = 'destination-out';
-			ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, 0.012 * steps)})`;
+			ctx.fillStyle = `rgba(0, 0, 0, ${fade})`;
 			ctx.fillRect(0, 0, width, height);
 			ctx.globalCompositeOperation = 'source-over';
+
+			// 8-bit alpha never fades all the way: once alpha * fade < 0.5 the
+			// value stops dropping, so faint ghost trails would pile up. Every
+			// few seconds, clear whatever is stuck below that threshold.
+			sinceCleanup += delta;
+			if (sinceCleanup > 3 && fade > 0) {
+				sinceCleanup = 0;
+				const { width: w, height: h } = ctx.canvas;
+				const image = ctx.getImageData(0, 0, w, h);
+				const px = image.data;
+				const threshold = Math.ceil(0.5 / fade) + 2;
+				for (let i = 3; i < px.length; i += 4) if (px[i] < threshold) px[i] = 0;
+				ctx.putImageData(image, 0, 0);
+			}
 
 			const z = time * 0.09;
 			for (let y = 0; y < rows; y++) {

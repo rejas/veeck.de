@@ -34,6 +34,18 @@ const { compact = false } = Astro.props;
 </background-picker>
 
 <style>
+	/* Useless without JavaScript (nothing renders) and in forced-colors mode
+	   (the canvas is hidden there), so only show it when it can work. */
+	background-picker:not(:defined) {
+		display: none;
+	}
+
+	@media (forced-colors: active) {
+		background-picker {
+			display: none !important;
+		}
+	}
+
 	/* One pill-shaped control: style select on the left, play/pause on the
 	   right, matching the theme toggle next to it. */
 	background-picker {
@@ -208,13 +220,6 @@ const { compact = false } = Astro.props;
 
 		option::checkmark {
 			display: none;
-		}
-	}
-
-	@media (forced-colors: active) {
-		.motion[aria-pressed='true'] {
-			background: SelectedItem;
-			color: SelectedItemText;
 		}
 	}
 </style>

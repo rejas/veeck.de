@@ -48,6 +48,40 @@ function parseColor(raw: string, fallback: RGB): RGB {
 	return fallback;
 }
 
+const luminance = (c: RGB) => {
+	const [r, g, b] = c.map((v) => {
+		const s = v / 255;
+		return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+export const contrast = (a: RGB, b: RGB) => {
+	const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+};
+
+/** WCAG AA for normal text (4.5), plus a margin for blending and 8-bit rounding. */
+const MIN_CONTRAST = 4.7;
+
+/**
+ * Returns `color`, pulled towards `base` just far enough that `text` stays
+ * readable on top of it (binary search on the mix factor).
+ */
+function makeReadable(base: RGB, text: RGB) {
+	return (color: RGB): RGB => {
+		if (contrast(color, text) >= MIN_CONTRAST) return color;
+		let lo = 0;
+		let hi = 1;
+		for (let i = 0; i < 12; i++) {
+			const mid = (lo + hi) / 2;
+			if (contrast(mix(base, color, mid), text) >= MIN_CONTRAST) lo = mid;
+			else hi = mid;
+		}
+		return mix(base, color, lo);
+	};
+}
+
 /**
  * Build the palette from the current design tokens, so backgrounds follow the
  * light/dark theme and the per-section `data-accent` colours automatically.
@@ -63,10 +97,21 @@ export function readPalette(): Palette {
 		regular: get('--accent-regular', [118, 17, 166]),
 		dark: get('--accent-dark', [28, 0, 86]),
 	};
-	// Keep the art calm enough for text on top: blend accents into the base.
+	// Text sits on top of the art everywhere, so every colour a background
+	// paints must keep the muted text colour (`--gray-300`, the weakest text
+	// token) at WCAG AA contrast.
+	const text = get('--gray-300', dark ? [163, 172, 200] : [80, 93, 132]);
+	const readable = makeReadable(base, text);
+
+	// Blend accents into the base for calm surfaces.
 	// (In dark mode the tokens are flipped, so `light` is the deepest tone.)
 	const strength = dark ? [0.55, 0.45, 0.3] : [0.22, 0.3, 0.38];
-	const accents = [raw.light, raw.regular, raw.dark].map((c, i) => mix(base, c, strength[i]));
+	const accents = [raw.light, raw.regular, raw.dark].map((c, i) => readable(mix(base, c, strength[i])));
+	const lines = {
+		light: readable(raw.light),
+		regular: readable(raw.regular),
+		dark: readable(raw.dark),
+	};
 
-	return { base, accents, raw, dark };
+	return { base, accents, lines, readable, dark };
 }

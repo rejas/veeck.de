@@ -10,8 +10,8 @@ import { rgba } from './util';
 function scene({ ctx, width, height, palette, random }: RenderContext) {
 	const count = Math.min(160, Math.round((width * height) / 9000));
 	const maxDist = Math.min(170, Math.max(110, width / 10));
-	const dotColor = rgba(palette.dark ? palette.raw.dark : palette.raw.regular, 0.55);
-	const lineColor = palette.dark ? palette.raw.dark : palette.raw.light;
+	const dotColor = rgba(palette.dark ? palette.lines.dark : palette.lines.regular, 0.55);
+	const lineColor = palette.dark ? palette.lines.dark : palette.lines.light;
 	const base = rgba(palette.base);
 
 	const pts = Array.from({ length: count }, () => {
