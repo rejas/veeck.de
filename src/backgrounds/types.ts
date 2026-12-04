@@ -21,9 +21,9 @@ export interface Palette {
 	/** Accent colours from light to dark, toned down against `base`; readable under text. */
 	accents: RGB[];
 	/**
-	 * Accent colours (`--accent-light/regular/dark`) for lines and dots, as
-	 * strong as possible while text on top stays readable. Overlapping strokes
-	 * can at most reach these colours.
+	 * Accent colours (`--accent-light/regular/dark`) for thin lines and dots,
+	 * as strong as possible while text crossing them keeps 3:1 contrast.
+	 * Overlapping strokes can at most reach these colours. Not for surfaces.
 	 */
 	lines: { light: RGB; regular: RGB; dark: RGB };
 	/** Pull any colour towards `base` until text on it meets WCAG AA. */

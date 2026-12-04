@@ -63,19 +63,24 @@ export const contrast = (a: RGB, b: RGB) => {
 
 /** WCAG AA for normal text (4.5), plus a margin for blending and 8-bit rounding. */
 const MIN_CONTRAST = 4.7;
+/**
+ * Thin lines and dots only cross text instead of sitting behind it, so they
+ * get the looser 3:1 (WCAG non-text contrast), again with a small margin.
+ */
+const MIN_LINE_CONTRAST = 3.2;
 
 /**
  * Returns `color`, pulled towards `base` just far enough that `text` stays
  * readable on top of it (binary search on the mix factor).
  */
-function makeReadable(base: RGB, text: RGB) {
+function makeReadable(base: RGB, text: RGB, min = MIN_CONTRAST) {
 	return (color: RGB): RGB => {
-		if (contrast(color, text) >= MIN_CONTRAST) return color;
+		if (contrast(color, text) >= min) return color;
 		let lo = 0;
 		let hi = 1;
 		for (let i = 0; i < 12; i++) {
 			const mid = (lo + hi) / 2;
-			if (contrast(mix(base, color, mid), text) >= MIN_CONTRAST) lo = mid;
+			if (contrast(mix(base, color, mid), text) >= min) lo = mid;
 			else hi = mid;
 		}
 		return mix(base, color, lo);
@@ -107,10 +112,11 @@ export function readPalette(): Palette {
 	// (In dark mode the tokens are flipped, so `light` is the deepest tone.)
 	const strength = dark ? [0.55, 0.45, 0.3] : [0.22, 0.3, 0.38];
 	const accents = [raw.light, raw.regular, raw.dark].map((c, i) => readable(mix(base, c, strength[i])));
+	const readableLine = makeReadable(base, text, MIN_LINE_CONTRAST);
 	const lines = {
-		light: readable(raw.light),
-		regular: readable(raw.regular),
-		dark: readable(raw.dark),
+		light: readableLine(raw.light),
+		regular: readableLine(raw.regular),
+		dark: readableLine(raw.dark),
 	};
 
 	return { base, accents, lines, readable, dark };
