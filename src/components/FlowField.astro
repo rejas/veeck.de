@@ -1,0 +1,322 @@
+---
+// Ambient Perlin-noise flow-field background.
+//
+// A vanilla-canvas reimplementation of the old `feature/noise` p5.js effect
+// (https://codepen.io/acjdesigns/project/editor/APYVEM): particles drift along a
+// Perlin-noise vector field and leave faint trails. Reworked here as a subtle,
+// theme-aware ambient loop. Only runs on desktop (>=1024px) and respects
+// `prefers-reduced-motion`.
+---
+
+<canvas class="flow-field" aria-hidden="true"></canvas>
+
+<style>
+	.flow-field {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -1;
+		pointer-events: none;
+		/* Hidden by default; the script reveals it on desktop. */
+		opacity: 0;
+		transition: opacity 1.5s ease;
+	}
+
+	/* Never show the effect to reduced-motion or sub-desktop users. */
+	@media (max-width: 63.999em) {
+		.flow-field {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.flow-field {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	const DESKTOP = '(min-width: 64em)';
+	const REDUCED = '(prefers-reduced-motion: reduce)';
+
+	type Vec = { x: number; y: number };
+
+	// --- Compact Perlin noise (Ken Perlin's improved noise) ---------------------
+	const perm = new Uint8Array(512);
+	(() => {
+		const p = new Uint8Array(256);
+		for (let i = 0; i < 256; i++) p[i] = i;
+		for (let i = 255; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[p[i], p[j]] = [p[j], p[i]];
+		}
+		for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+	})();
+
+	const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+	const lerp = (a: number, b: number, t: number) => a + t * (b - a);
+
+	function grad(hash: number, x: number, y: number, z: number) {
+		const h = hash & 15;
+		const u = h < 8 ? x : y;
+		const v = h < 4 ? y : h === 12 || h === 14 ? x : z;
+		return ((h & 1) === 0 ? u : -u) + ((h & 2) === 0 ? v : -v);
+	}
+
+	// Returns noise in roughly [0, 1].
+	function noise(x: number, y: number, z: number) {
+		const X = Math.floor(x) & 255;
+		const Y = Math.floor(y) & 255;
+		const Z = Math.floor(z) & 255;
+		x -= Math.floor(x);
+		y -= Math.floor(y);
+		z -= Math.floor(z);
+		const u = fade(x);
+		const v = fade(y);
+		const w = fade(z);
+		const A = perm[X] + Y;
+		const AA = perm[A] + Z;
+		const AB = perm[A + 1] + Z;
+		const B = perm[X + 1] + Y;
+		const BA = perm[B] + Z;
+		const BB = perm[B + 1] + Z;
+		const n = lerp(
+			lerp(
+				lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
+				lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u),
+				v,
+			),
+			lerp(
+				lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
+				lerp(grad(perm[AB + 1], x, y - 1, z - 1), grad(perm[BB + 1], x - 1, y - 1, z - 1), u),
+				v,
+			),
+			w,
+		);
+		return (n + 1) / 2;
+	}
+
+	// --- Color helpers ----------------------------------------------------------
+	function readColor(name: string): [number, number, number] {
+		const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+		const hex = raw.replace('#', '');
+		const full =
+			hex.length === 3
+				? hex
+						.split('')
+						.map((c) => c + c)
+						.join('')
+				: hex;
+		const int = parseInt(full || 'c561f6', 16);
+		return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
+	}
+
+	function setupFlowField(canvas: HTMLCanvasElement) {
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		// Tunables (mirroring the original p5 sketch, dialed down for ambience).
+		const inc = 0.08; // noise step between grid cells
+		const scl = 16; // grid cell size in px
+		const maxspeed = 1.4;
+		const trailAlpha = 0.06; // opacity of each particle stroke
+		const fadeAlpha = 0.035; // how quickly old trails dissolve
+
+		let dpr = 1;
+		let width = 0;
+		let height = 0;
+		let cols = 0;
+		let rows = 0;
+		let zoff = 0;
+		let flowfield: Vec[] = [];
+		let particles: Particle[] = [];
+		let accent: [number, number, number] = [197, 97, 246];
+		let accentAlt: [number, number, number] = [118, 17, 166];
+		let rafId = 0;
+
+		class Particle {
+			pos: Vec;
+			vel: Vec;
+			acc: Vec;
+			prev: Vec;
+			color: [number, number, number];
+
+			constructor() {
+				this.pos = { x: Math.random() * width, y: Math.random() * height };
+				this.vel = { x: 0, y: 0 };
+				this.acc = { x: 0, y: 0 };
+				this.prev = { ...this.pos };
+				this.color = Math.random() < 0.5 ? accent : accentAlt;
+			}
+
+			follow(field: Vec[]) {
+				const x = Math.floor(this.pos.x / scl);
+				const y = Math.floor(this.pos.y / scl);
+				const force = field[x + y * cols];
+				if (force) {
+					this.acc.x += force.x;
+					this.acc.y += force.y;
+				}
+			}
+
+			update() {
+				this.vel.x += this.acc.x;
+				this.vel.y += this.acc.y;
+				const mag = Math.hypot(this.vel.x, this.vel.y);
+				if (mag > maxspeed) {
+					this.vel.x = (this.vel.x / mag) * maxspeed;
+					this.vel.y = (this.vel.y / mag) * maxspeed;
+				}
+				this.pos.x += this.vel.x;
+				this.pos.y += this.vel.y;
+				this.acc.x = 0;
+				this.acc.y = 0;
+			}
+
+			edges() {
+				if (this.pos.x > width) ((this.pos.x = 0), this.savePrev());
+				if (this.pos.x < 0) ((this.pos.x = width), this.savePrev());
+				if (this.pos.y > height) ((this.pos.y = 0), this.savePrev());
+				if (this.pos.y < 0) ((this.pos.y = height), this.savePrev());
+			}
+
+			savePrev() {
+				this.prev.x = this.pos.x;
+				this.prev.y = this.pos.y;
+			}
+
+			show() {
+				ctx!.strokeStyle = `rgba(${this.color[0]}, ${this.color[1]}, ${this.color[2]}, ${trailAlpha})`;
+				ctx!.beginPath();
+				ctx!.moveTo(this.prev.x, this.prev.y);
+				ctx!.lineTo(this.pos.x, this.pos.y);
+				ctx!.stroke();
+				this.savePrev();
+			}
+		}
+
+		function readColors() {
+			accent = readColor('--accent-light');
+			accentAlt = readColor('--accent-regular');
+		}
+
+		function resize() {
+			const rect = canvas.getBoundingClientRect();
+			dpr = Math.min(window.devicePixelRatio || 1, 2);
+			width = rect.width;
+			height = rect.height;
+			canvas.width = Math.round(width * dpr);
+			canvas.height = Math.round(height * dpr);
+			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx!.lineWidth = 1;
+			ctx!.lineCap = 'round';
+
+			cols = Math.floor(width / scl) + 1;
+			rows = Math.floor(height / scl) + 1;
+			flowfield = new Array(cols * rows);
+
+			// Particle count scales with area but is capped for performance.
+			const target = Math.min(700, Math.round((width * height) / 1600));
+			particles = Array.from({ length: target }, () => new Particle());
+
+			// Reset to a clean, fully transparent canvas so the site's layered
+			// backgrounds remain visible through the hero.
+			ctx!.clearRect(0, 0, width, height);
+		}
+
+		function draw() {
+			// Gently erase old trails (transparent canvas, so the site
+			// backgrounds keep showing through) for an ever-evolving ambient
+			// loop instead of infinite accumulation.
+			ctx!.globalCompositeOperation = 'destination-out';
+			ctx!.fillStyle = `rgba(0, 0, 0, ${fadeAlpha})`;
+			ctx!.fillRect(0, 0, width, height);
+			ctx!.globalCompositeOperation = 'source-over';
+
+			let yoff = 0;
+			for (let y = 0; y < rows; y++) {
+				let xoff = 0;
+				for (let x = 0; x < cols; x++) {
+					const angle = noise(xoff, yoff, zoff) * Math.PI * 4;
+					flowfield[x + y * cols] = { x: Math.cos(angle), y: Math.sin(angle) };
+					xoff += inc;
+				}
+				yoff += inc;
+			}
+			zoff += 0.003;
+
+			for (const p of particles) {
+				p.follow(flowfield);
+				p.update();
+				p.edges();
+				p.show();
+			}
+
+			rafId = requestAnimationFrame(draw);
+		}
+
+		function start() {
+			readColors();
+			resize();
+			cancelAnimationFrame(rafId);
+			rafId = requestAnimationFrame(draw);
+			canvas.style.opacity = '1';
+		}
+
+		function stop() {
+			cancelAnimationFrame(rafId);
+			rafId = 0;
+			canvas.style.opacity = '0';
+		}
+
+		// Pause when the hero scrolls out of view to save cycles.
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						if (!rafId) start();
+					} else {
+						stop();
+					}
+				}
+			},
+			{ threshold: 0 },
+		);
+		io.observe(canvas);
+
+		// Re-read accent colors when the user toggles the theme.
+		const themeObserver = new MutationObserver(() => readColors());
+		themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+		let resizeTimer = 0;
+		window.addEventListener('resize', () => {
+			window.clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(() => {
+				if (rafId) resize();
+			}, 200);
+		});
+
+		document.addEventListener('visibilitychange', () => {
+			if (document.hidden) {
+				cancelAnimationFrame(rafId);
+				rafId = 0;
+			} else if (canvas.style.opacity === '1' && !rafId) {
+				rafId = requestAnimationFrame(draw);
+			}
+		});
+
+		start();
+	}
+
+	function init() {
+		const canvas = document.querySelector<HTMLCanvasElement>('.flow-field');
+		if (!canvas) return;
+		if (window.matchMedia(REDUCED).matches) return;
+		if (!window.matchMedia(DESKTOP).matches) return;
+		setupFlowField(canvas);
+	}
+
+	init();
+</script>

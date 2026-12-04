@@ -11,6 +11,7 @@ import Hero from '../components/Hero.astro';
 import Icon from '../components/Icon.astro';
 import Pill from '../components/Pill.astro';
 import PortfolioPreview from '../components/previews/PortfolioPreview.astro';
+import FlowField from '../components/FlowField.astro';
 
 // External Component Import
 import { BeanHead } from 'beanheads/dist';
@@ -39,6 +40,7 @@ const galleries = sortByDateDesc(await getCollection('galleries'), 'last_modifie
 	<div class="stack gap-20 lg:gap-48">
 		<div class="wrapper stack gap-8 lg:gap-20">
 			<header class="hero">
+				<FlowField />
 				<Hero
 					title="Hello, my name is Veeck"
 					tagline="I am a Frontend Developer who is currently based in Berlin, Germany."
@@ -210,6 +212,7 @@ const galleries = sortByDateDesc(await getCollection('galleries'), 'last_modifie
 
 <style>
 	.hero {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
