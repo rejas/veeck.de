@@ -38,9 +38,16 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		rafId = 0;
 	}
 
+	let lastRaf = 0;
+	let rafGap = 16;
+
 	function loop(now: number) {
 		rafId = requestAnimationFrame(loop);
 		if (!animation) return;
+		// Gaps between animation frames reveal main-thread load that the
+		// frame's own JS time misses (rasterising happens after it returns).
+		if (lastRaf) rafGap = rafGap * 0.9 + (now - lastRaf) * 0.1;
+		lastRaf = now;
 		// Cap the frame rate: a background does not need 120 fps, and this
 		// keeps CPU and battery usage low.
 		if (lastFrame && now - lastFrame < 1000 / animationFps - 1) return;
@@ -48,7 +55,9 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		lastFrame = now;
 		if (!startTime) startTime = now;
 		try {
+			const before = performance.now();
 			animation.frame((now - startTime) / 1000, delta);
+			adapt(Math.max(performance.now() - before, rafGap - 1000 / 60));
 		} catch (error) {
 			// Fall back to the static frame instead of failing on every frame.
 			console.warn('[background] animation failed, stopping it', error);
@@ -57,9 +66,40 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		}
 	}
 
+	// Adaptive quality: slow devices get fewer frames, and if even that is
+	// too expensive the animation stops and the current frame stays as a still.
+	// Keeps every frame well below the 50 ms long-task threshold.
+	let frameCost = 0;
+	let measured = 0;
+	let longTasks = 0;
+	// Where supported, long tasks (> 50 ms, including painting) are the most
+	// direct signal that the animation is too heavy for this device.
+	if (PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+		new PerformanceObserver((list) => {
+			if (rafId && animation) longTasks += list.getEntries().length;
+		}).observe({ type: 'longtask' });
+	}
+	function adapt(cost: number) {
+		frameCost = measured ? frameCost * 0.8 + cost * 0.2 : cost;
+		measured++;
+		if (measured < 4) return;
+		const janky = longTasks >= 3;
+		if (janky) longTasks = 0;
+		if (frameCost > 40 || (janky && animationFps <= 8)) {
+			console.info('[background] device too slow for this animation, showing a still');
+			animation = undefined;
+			stop();
+		} else if ((frameCost > 16 || janky) && animationFps > 8) {
+			animationFps = Math.max(8, Math.round(animationFps / 2));
+			measured = 0;
+		}
+	}
+
 	function play() {
 		if (rafId || !animation || document.hidden) return;
 		lastFrame = 0;
+		lastRaf = 0;
+		rafGap = 16;
 		rafId = requestAnimationFrame(loop);
 	}
 
@@ -107,7 +147,11 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 			animation = bg.animate!(context(ctx!, width, height));
 			animationFps = bg.fps ?? 24;
-			play();
+			measured = 0;
+			longTasks = 0;
+			// Start moving once the page has finished loading.
+			if (document.readyState === 'complete') play();
+			else window.addEventListener('load', () => play(), { once: true });
 		}
 	}
 

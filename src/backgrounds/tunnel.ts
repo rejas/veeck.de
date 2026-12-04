@@ -10,7 +10,7 @@ import { mix, rgba, sampleGradient } from './util';
  * fold (a lit and a shaded half) so it reads like a bent metal strip. Animated, the rings travel
  * outwards (an endless flight into the tunnel) while the spiral slowly turns.
  */
-function scene({ ctx, width, height, palette, random }: RenderContext) {
+function scene({ ctx, width, height, palette, random }: RenderContext, seams: boolean) {
 	const { base, lines, readable, dark } = palette;
 	// Light and shadow tones, kept close to the page background for readability.
 	const tones: RGB[] = (
@@ -35,14 +35,16 @@ function scene({ ctx, width, height, palette, random }: RenderContext) {
 
 	const tri = (a: [number, number], b: [number, number], c: [number, number], color: string) => {
 		ctx.fillStyle = color;
-		ctx.strokeStyle = color; // same-colour hairline hides anti-aliasing seams
 		ctx.beginPath();
 		ctx.moveTo(a[0], a[1]);
 		ctx.lineTo(b[0], b[1]);
 		ctx.lineTo(c[0], c[1]);
 		ctx.closePath();
 		ctx.fill();
-		ctx.stroke();
+		if (seams) {
+			ctx.strokeStyle = color; // same-colour hairline hides anti-aliasing seams
+			ctx.stroke();
+		}
 	};
 
 	return (time: number) => {
@@ -60,6 +62,7 @@ function scene({ ctx, width, height, palette, random }: RenderContext) {
 			const k = ring + travel;
 			const r = growth ** k;
 			const r2 = r * growth;
+			if (r2 < 2) continue; // sub-pixel rings in the vanishing point
 			// Inner rings are brighter, like light falling in through the opening.
 			const depth = Math.min(1, Math.max(0, k / 28));
 			for (let t = 0; t < tiles; t++) {
@@ -85,10 +88,10 @@ export const tunnel: Background = {
 	id: 'tunnel',
 	label: 'Tunnel',
 	render(rc) {
-		scene(rc)(0);
+		scene(rc, true)(0);
 	},
 	animate(rc) {
-		const draw = scene(rc);
+		const draw = scene(rc, false); // moving: seams are invisible, skip the extra strokes
 		return { frame: (time) => draw(time) };
 	},
 };
