@@ -1,12 +1,12 @@
 import { particles } from './particles';
 import { perlin } from './perlin';
-import { photo } from './photo';
 import { topography } from './topography';
 import { trianglify } from './trianglify';
+import { tunnel } from './tunnel';
 import type { Background } from './types';
 
 /** Order matches the picker. `classic` (the old image art) is handled in CSS. */
-export const backgrounds: Background[] = [trianglify, particles, perlin, topography, photo];
+export const backgrounds: Background[] = [trianglify, particles, perlin, topography, tunnel];
 
 export const CLASSIC = 'classic';
 export const DEFAULT_BACKGROUND = perlin.id;

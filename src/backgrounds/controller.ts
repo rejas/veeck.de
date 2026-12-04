@@ -39,7 +39,6 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		const buffer = document.createElement('canvas');
 		buffer.width = Math.round(width * dpr);
 		buffer.height = Math.round(height * dpr);
-		buffer.dataset.photo = canvas.dataset.photo ?? '';
 		const bctx = buffer.getContext('2d')!;
 		bctx.scale(dpr, dpr);
 

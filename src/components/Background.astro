@@ -2,13 +2,9 @@
 // Fixed, full-viewport canvas that renders the generated page background.
 // Which background is shown is controlled by `<html data-bg>` (set early in
 // MainHead and changed by BackgroundPicker). See `src/backgrounds/`.
-import { getImage } from 'astro:assets';
-import photoSrc from '../images/categories/travels.jpg';
-
-const photo = await getImage({ src: photoSrc, width: 1920, format: 'webp', quality: 70 });
 ---
 
-<canvas class="page-background" aria-hidden="true" data-photo={photo.src} hidden></canvas>
+<canvas class="page-background" aria-hidden="true" hidden></canvas>
 
 <style>
 	.page-background {
