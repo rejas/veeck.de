@@ -9,6 +9,7 @@ import MainHead from '../components/MainHead.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import ShareButtons from '../components/ShareButtons.astro';
+import Background from '../components/Background.astro';
 
 interface Props {
 	title?: string | undefined;
@@ -41,6 +42,7 @@ const {
 	</head>
 	<body>
 		<div class="stack backgrounds">
+			<Background />
 			<Nav />
 			<slot />
 			<Footer last_modified={last_modified} />
@@ -138,6 +140,15 @@ const {
 				background: linear-gradient(150deg, var(--accent-hue-a), var(--accent-hue-b));
 				mix-blend-mode: hue;
 				pointer-events: none;
+			}
+
+			/* A generated background (see src/backgrounds/) replaces the classic
+			   image art; `classic` keeps the layered images below. */
+			:root:not([data-bg='classic']) .backgrounds {
+				background: none;
+			}
+			:root:not([data-bg='classic']) .backgrounds::before {
+				content: none;
 			}
 
 			@media (forced-colors: active) {

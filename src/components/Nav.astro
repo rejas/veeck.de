@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import BackgroundPicker from './BackgroundPicker.astro';
 import type { iconPaths } from './IconPaths';
 
 /** Main menu items */
@@ -40,6 +41,7 @@ const isCurrentPage = (href: string) => {
 				</a>
 			))}
 			<div class="header-theme-toggle">
+				<BackgroundPicker compact />
 				<ThemeToggle />
 			</div>
 			<menu-button>
@@ -96,6 +98,7 @@ const isCurrentPage = (href: string) => {
 			</div>
 
 			<div class="theme-toggle">
+				<BackgroundPicker />
 				<ThemeToggle />
 			</div>
 		</div>
@@ -186,6 +189,7 @@ const isCurrentPage = (href: string) => {
 	.header-theme-toggle {
 		display: flex;
 		align-items: center;
+		gap: 0.5rem;
 	}
 
 	/* Mobile: github + theme toggle live in the top bar, not in the popup */
@@ -285,6 +289,7 @@ const isCurrentPage = (href: string) => {
 	.theme-toggle {
 		display: flex;
 		align-items: center;
+		gap: 0.5rem;
 		height: calc(var(--icon-size) + 2 * var(--icon-padding));
 	}
 

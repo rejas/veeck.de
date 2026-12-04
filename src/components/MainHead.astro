@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { SEO } from 'astro-seo';
 import { getImagePath } from 'astro-opengraph-images';
+import { DEFAULT_BACKGROUND, STORAGE_KEY, options } from '../backgrounds/registry';
 
 interface Props {
 	title?: string | undefined;
@@ -68,6 +69,21 @@ const locale = ogLocale[lang] ?? 'en_US';
 		imageAlt: title,
 	}}
 />
+
+<script
+	is:inline
+	define:vars={{ BG_KEY: STORAGE_KEY, BG_DEFAULT: DEFAULT_BACKGROUND, BG_IDS: options.map((o) => o.id) }}
+>
+	// Apply the stored background choice before first paint (no flash of the
+	// classic image art). Rendering itself happens in Background.astro.
+	let storedBg = null;
+	try {
+		storedBg = localStorage.getItem(BG_KEY);
+	} catch {
+		// storage unavailable
+	}
+	document.documentElement.dataset.bg = BG_IDS.includes(storedBg) ? storedBg : BG_DEFAULT;
+</script>
 
 <script is:inline>
 	// This code is inlined in the head to make dark mode instant & blocking.

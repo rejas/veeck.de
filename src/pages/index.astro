@@ -11,7 +11,6 @@ import Hero from '../components/Hero.astro';
 import Icon from '../components/Icon.astro';
 import Pill from '../components/Pill.astro';
 import PortfolioPreview from '../components/previews/PortfolioPreview.astro';
-import FlowField from '../components/FlowField.astro';
 
 // External Component Import
 import { BeanHead } from 'beanheads/dist';
@@ -40,7 +39,6 @@ const galleries = sortByDateDesc(await getCollection('galleries'), 'last_modifie
 	<div class="stack gap-20 lg:gap-48">
 		<div class="wrapper stack gap-8 lg:gap-20">
 			<header class="hero">
-				<FlowField />
 				<Hero
 					title="Hello, my name is Veeck"
 					tagline="I am a Frontend Developer who is currently based in Berlin, Germany."
@@ -300,6 +298,11 @@ const galleries = sortByDateDesc(await getCollection('galleries'), 'last_modifie
 		background-blend-mode: overlay, normal, normal, normal;
 		mix-blend-mode: var(--bg-blend-mode);
 		z-index: -1;
+	}
+
+	/* The section art belongs to the classic background only. */
+	:global(:root:not([data-bg='classic'])) .with-background::before {
+		content: none;
 	}
 
 	.with-background.bg-variant::before {

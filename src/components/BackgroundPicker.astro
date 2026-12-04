@@ -1,0 +1,102 @@
+---
+import Icon from './Icon.astro';
+import { options } from '../backgrounds/registry';
+
+interface Props {
+	/** Icon-only variant for the crowded mobile top bar. */
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<background-picker>
+	<label class:list={{ compact }}>
+		<span class="sr-only">Background</span>
+		<span class="icon">
+			<Icon icon="image" />
+		</span>
+		<select>
+			{options.map(({ id, label }) => (
+				<option value={id}>{label}</option>
+			))}
+		</select>
+	</label>
+</background-picker>
+
+<style>
+	label {
+		position: relative;
+		display: flex;
+		align-items: center;
+		border: 1px solid var(--glass-border);
+		border-radius: 999rem;
+		background: var(--glass-bg);
+		backdrop-filter: var(--glass-blur);
+		-webkit-backdrop-filter: var(--glass-blur);
+		box-shadow: var(--shadow-sm);
+		color: var(--gray-300);
+		font-size: var(--text-sm);
+	}
+
+	.icon {
+		position: absolute;
+		left: 0.6rem;
+		display: flex;
+		pointer-events: none;
+		color: var(--accent-regular);
+	}
+
+	select {
+		appearance: none;
+		border: 0;
+		border-radius: 999rem;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		padding: 0.45rem 0.9rem 0.45rem 2rem;
+		cursor: pointer;
+	}
+
+	/* Icon-only: the select still opens the native list with all labels. */
+	.compact select {
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		color: transparent;
+	}
+
+	.compact .icon {
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	select:focus-visible {
+		outline: 2px solid var(--accent-regular);
+		outline-offset: 2px;
+	}
+
+	option {
+		color: var(--gray-0);
+		background: var(--gray-999);
+	}
+</style>
+
+<script>
+	import { setBackground } from '../backgrounds/controller';
+
+	class BackgroundPicker extends HTMLElement {
+		connectedCallback() {
+			if (this.dataset.ready) return;
+			this.dataset.ready = 'true';
+			const select = this.querySelector('select')!;
+			select.value = document.documentElement.dataset.bg ?? select.value;
+			select.addEventListener('change', () => setBackground(select.value));
+			// Keep every picker instance (mobile + desktop nav) in sync.
+			new MutationObserver(() => {
+				select.value = document.documentElement.dataset.bg ?? select.value;
+			}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bg'] });
+		}
+	}
+	customElements.define('background-picker', BackgroundPicker);
+</script>
