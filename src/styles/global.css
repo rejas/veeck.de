@@ -115,11 +115,9 @@
 }
 
 /* Per-section accent palettes, selected via data-accent on <html>.
-   The default (purple) palette above stays untouched; --accent-hue-a/b
-   drive the hue-shift layer that recolors the background images. */
+   The default (purple) palette above stays untouched. The generated page
+   backgrounds (src/backgrounds/) read these tokens directly. */
 :root {
-	--accent-hue-a: #c561f6;
-	--accent-hue-b: #7611a6;
 	/* always-dark accent tone for image scrims; not flipped by .theme-dark */
 	--accent-scrim: #1c0056;
 }
@@ -129,8 +127,6 @@
 	--accent-regular: #0f766e;
 	--accent-dark: #022c26;
 	--accent-overlay: hsla(172, 66%, 50%, 0.33);
-	--accent-hue-a: #14b8a6;
-	--accent-hue-b: #0ea5e9;
 	--accent-scrim: #022c26;
 }
 :root.theme-dark[data-accent='teal'] {
@@ -147,8 +143,6 @@
 	--accent-regular: #b45309;
 	--accent-dark: #451a03;
 	--accent-overlay: hsla(43, 96%, 56%, 0.33);
-	--accent-hue-a: #f59e0b;
-	--accent-hue-b: #ef4444;
 	--accent-scrim: #451a03;
 }
 :root.theme-dark[data-accent='amber'] {
@@ -165,8 +159,6 @@
 	--accent-regular: #15803d;
 	--accent-dark: #052e16;
 	--accent-overlay: hsla(142, 69%, 58%, 0.33);
-	--accent-hue-a: #22c55e;
-	--accent-hue-b: #84cc16;
 	--accent-scrim: #052e16;
 }
 :root.theme-dark[data-accent='green'] {
@@ -183,8 +175,6 @@
 	--accent-regular: #0369a1;
 	--accent-dark: #082f49;
 	--accent-overlay: hsla(199, 93%, 60%, 0.33);
-	--accent-hue-a: #0ea5e9;
-	--accent-hue-b: #6366f1;
 	--accent-scrim: #082f49;
 }
 :root.theme-dark[data-accent='blue'] {

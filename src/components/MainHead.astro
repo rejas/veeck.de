@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { SEO } from 'astro-seo';
 import { getImagePath } from 'astro-opengraph-images';
+import { MOTION_KEY, NAV_KEY, SEED_KEY, STORAGE_KEY, options } from '../backgrounds/registry';
 
 interface Props {
 	title?: string | undefined;
@@ -68,6 +69,66 @@ const locale = ogLocale[lang] ?? 'en_US';
 		imageAlt: title,
 	}}
 />
+
+<script
+	is:inline
+	define:vars={{
+		BG_KEY: STORAGE_KEY,
+		BG_SEED_KEY: SEED_KEY,
+		BG_NAV_KEY: NAV_KEY,
+		BG_MOTION_KEY: MOTION_KEY,
+		BG_IDS: options.map((o) => o.id),
+	}}
+>
+	// Pick the page background before first paint. A fresh page load (new
+	// visit, reload, typed URL, arriving from another site) gets a random style
+	// and seed; following an internal link or going back/forward keeps both,
+	// so the background stays put while navigating.
+	// Rendering itself happens in Background.astro.
+	const root = document.documentElement;
+	const read = (storage, key) => {
+		try {
+			return window[storage].getItem(key);
+		} catch {
+			return null;
+		}
+	};
+	const write = (key, value) => {
+		try {
+			sessionStorage.setItem(key, value);
+		} catch {
+			// storage unavailable: the choice still applies to this page
+		}
+	};
+
+	// The referrer is stripped (Referrer-Policy: no-referrer), so internal
+	// link clicks leave a short-lived marker instead (see controller.ts).
+	const navigation = performance.getEntriesByType('navigation')[0];
+	const clickedAt = Number(read('sessionStorage', BG_NAV_KEY));
+	try {
+		sessionStorage.removeItem(BG_NAV_KEY);
+	} catch {
+		// storage unavailable
+	}
+	const internal =
+		navigation?.type === 'back_forward' || (navigation?.type === 'navigate' && Date.now() - clickedAt < 15000);
+	let bg = read('sessionStorage', BG_KEY);
+	let seed = read('sessionStorage', BG_SEED_KEY);
+	if (!internal || !BG_IDS.includes(bg) || !seed) {
+		const others = BG_IDS.filter((id) => id !== bg);
+		bg = others[Math.floor(Math.random() * others.length)];
+		seed = String(Math.floor(Math.random() * 2 ** 32));
+		write(BG_KEY, bg);
+		write(BG_SEED_KEY, seed);
+	}
+	root.dataset.bg = bg;
+	root.dataset.bgSeed = seed;
+
+	// Motion: an explicit choice in the picker wins; otherwise follow the OS setting.
+	const motion = read('localStorage', BG_MOTION_KEY);
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	root.dataset.motion = motion === 'on' || motion === 'off' ? motion : reducedMotion ? 'off' : 'on';
+</script>
 
 <script is:inline>
 	// This code is inlined in the head to make dark mode instant & blocking.

@@ -1,0 +1,251 @@
+---
+import Icon from './Icon.astro';
+import { options } from '../backgrounds/registry';
+
+interface Props {
+	/** Icon-only variant for the crowded mobile top bar. */
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<background-picker class:list={{ compact }}>
+	<label>
+		<span class="sr-only">Background</span>
+		<span class="icon">
+			<Icon icon="image" />
+		</span>
+		<select>
+			{options.map(({ id, label }) => (
+				<option value={id}>{label}</option>
+			))}
+		</select>
+	</label>
+	<button class="motion" type="button" aria-pressed="true">
+		<span class="sr-only">Animate background</span>
+		<span class="when-on">
+			<Icon icon="pause" />
+		</span>
+		<span class="when-off">
+			<Icon icon="play" />
+		</span>
+	</button>
+</background-picker>
+
+<style>
+	/* Useless without JavaScript (nothing renders) and in forced-colors mode
+	   (the canvas is hidden there), so only show it when it can work. */
+	background-picker:not(:defined) {
+		display: none;
+	}
+
+	@media (forced-colors: active) {
+		background-picker {
+			display: none !important;
+		}
+	}
+
+	/* One pill-shaped control: style select on the left, play/pause on the
+	   right, matching the theme toggle next to it. */
+	background-picker {
+		display: flex;
+		align-items: center;
+		gap: 0.125rem;
+		padding: 0.125rem;
+		border: 1px solid var(--glass-border);
+		border-radius: 999rem;
+		background: var(--glass-bg);
+		backdrop-filter: var(--glass-blur);
+		-webkit-backdrop-filter: var(--glass-blur);
+		box-shadow: var(--shadow-sm);
+		color: var(--gray-300);
+		font-size: var(--text-sm);
+	}
+
+	label {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	.icon {
+		position: absolute;
+		left: 0.55rem;
+		display: flex;
+		pointer-events: none;
+		color: var(--accent-regular);
+	}
+
+	select {
+		appearance: none;
+		height: 2rem;
+		border: 0;
+		border-radius: 999rem;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		padding: 0 0.6rem 0 1.9rem;
+		cursor: pointer;
+	}
+
+	/* Icon-only: the select still opens the native list with all labels. */
+	.compact select {
+		width: 2rem;
+		padding: 0;
+		color: transparent;
+	}
+
+	.compact .icon {
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	.motion {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: 0;
+		border-radius: 999rem;
+		background: transparent;
+		color: var(--accent-regular);
+		font-size: 0.85rem;
+		cursor: pointer;
+	}
+
+	/* Playing: filled like the active half of the theme toggle. */
+	.motion[aria-pressed='true'] {
+		background: var(--accent-regular);
+		color: var(--accent-text-over);
+	}
+
+	.motion[aria-pressed='true'] .when-off,
+	.motion[aria-pressed='false'] .when-on {
+		display: none;
+	}
+
+	.when-on,
+	.when-off {
+		display: flex;
+	}
+
+	.motion:focus-visible,
+	select:focus-visible {
+		outline: 2px solid var(--accent-regular);
+		outline-offset: 2px;
+	}
+
+	option {
+		color: var(--gray-0);
+		background: var(--gray-999);
+	}
+
+	/* Customizable select (native, no library): where the browser supports
+	   `appearance: base-select`, the dropdown becomes a glass panel matching
+	   the nav. Other browsers keep their native list as a fallback. */
+	@supports (appearance: base-select) {
+		select,
+		select::picker(select) {
+			appearance: base-select;
+		}
+
+		select {
+			display: flex;
+			align-items: center;
+			min-height: 2rem;
+		}
+
+		select::picker-icon {
+			display: none;
+		}
+
+		select::picker(select) {
+			margin-block: 0.5rem;
+			padding: 0.375rem;
+			border: 1px solid var(--glass-border);
+			border-radius: 1rem;
+			background: var(--glass-bg);
+			backdrop-filter: var(--glass-blur);
+			-webkit-backdrop-filter: var(--glass-blur);
+			box-shadow: var(--shadow-md);
+			color: var(--gray-200);
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			select::picker(select) {
+				transition:
+					opacity 0.15s ease,
+					translate 0.15s ease,
+					overlay 0.15s allow-discrete,
+					display 0.15s allow-discrete;
+			}
+
+			select:not(:open)::picker(select) {
+				opacity: 0;
+				translate: 0 -0.25rem;
+			}
+
+			@starting-style {
+				select:open::picker(select) {
+					opacity: 0;
+					translate: 0 -0.25rem;
+				}
+			}
+		}
+
+		option {
+			gap: 0.5rem;
+			padding: 0.45rem 0.9rem;
+			border-radius: 999rem;
+			background: transparent;
+			color: inherit;
+			font-size: var(--text-sm);
+			cursor: pointer;
+			transition: background-color 0.15s ease;
+		}
+
+		option:hover,
+		option:focus-visible {
+			outline: none;
+			background: var(--accent-subtle-overlay);
+		}
+
+		option:checked {
+			background: var(--accent-regular);
+			color: var(--accent-text-over);
+		}
+
+		option::checkmark {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	import { setBackground, setMotion } from '../backgrounds/controller';
+
+	class BackgroundPicker extends HTMLElement {
+		connectedCallback() {
+			if (this.dataset.ready) return;
+			this.dataset.ready = 'true';
+			const select = this.querySelector('select')!;
+			const motion = this.querySelector<HTMLButtonElement>('.motion')!;
+			const root = document.documentElement;
+			const sync = () => {
+				select.value = root.dataset.bg ?? select.value;
+				motion.setAttribute('aria-pressed', String(root.dataset.motion !== 'off'));
+			};
+
+			select.addEventListener('change', () => setBackground(select.value));
+			motion.addEventListener('click', () => setMotion(root.dataset.motion === 'off'));
+
+			// Keep every picker instance (mobile + desktop nav) in sync.
+			new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-bg', 'data-motion'] });
+			sync();
+		}
+	}
+	customElements.define('background-picker', BackgroundPicker);
+</script>
