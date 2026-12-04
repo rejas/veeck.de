@@ -1,4 +1,4 @@
-import { CLASSIC, DEFAULT_BACKGROUND, MOTION_KEY, STORAGE_KEY, findBackground } from './registry';
+import { DEFAULT_BACKGROUND, MOTION_KEY, NAV_KEY, STORAGE_KEY, findBackground } from './registry';
 import type { Animation, Background, RenderContext } from './types';
 import { createRandom, readPalette } from './util';
 
@@ -14,7 +14,9 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 	if (!ctx) return;
 
 	const root = document.documentElement;
-	const seed = Math.floor(Math.random() * 2 ** 32);
+	// Seed chosen in MainHead together with the style, so the same picture
+	// carries over when navigating between pages.
+	const seed = Number(root.dataset.bgSeed) || Math.floor(Math.random() * 2 ** 32);
 	const forcedColors = window.matchMedia('(forced-colors: active)');
 	let lastWidth = 0;
 	let lastHeight = 0;
@@ -125,27 +127,36 @@ export function mountBackground(canvas: HTMLCanvasElement) {
 		}, 200);
 	});
 
+	// Mark internal link clicks so the next page keeps this background
+	// (MainHead picks a new random one on any other kind of page load).
+	document.addEventListener('click', (event) => {
+		const link = (event.target as Element | null)?.closest?.('a');
+		if (link && link.origin === location.origin && link.target !== '_blank') {
+			store('sessionStorage', NAV_KEY, String(Date.now()));
+		}
+	});
+
 	render();
 }
 
-function store(key: string, value: string) {
+function store(storage: 'localStorage' | 'sessionStorage', key: string, value: string) {
 	try {
-		localStorage.setItem(key, value);
+		window[storage].setItem(key, value);
 	} catch {
 		// Storage can be unavailable (private mode); the choice still applies.
 	}
 }
 
-/** Persist and apply a background choice (used by the picker). */
+/** Apply a background choice for this visit (used by the picker). */
 export function setBackground(id: string) {
-	const valid = id === CLASSIC || findBackground(id) ? id : DEFAULT_BACKGROUND;
-	store(STORAGE_KEY, valid);
+	const valid = findBackground(id) ? id : DEFAULT_BACKGROUND;
+	store('sessionStorage', STORAGE_KEY, valid);
 	document.documentElement.dataset.bg = valid;
 }
 
 /** Persist and apply the motion preference (used by the picker). */
 export function setMotion(enabled: boolean) {
 	const value = enabled ? 'on' : 'off';
-	store(MOTION_KEY, value);
+	store('localStorage', MOTION_KEY, value);
 	document.documentElement.dataset.motion = value;
 }

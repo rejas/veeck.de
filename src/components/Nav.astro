@@ -35,7 +35,7 @@ const isCurrentPage = (href: string) => {
 		</a>
 		<div class="header-actions">
 			{iconLinks.map(({ href, icon, label }) => (
-				<a href={href} class="social header-social">
+				<a href={href} class="social icon-button">
 					<span class="sr-only">{label}</span>
 					<Icon icon={icon} />
 				</a>
@@ -69,7 +69,7 @@ const isCurrentPage = (href: string) => {
 		<div class="menu-footer">
 			<div class="socials">
 				{iconLinks.map(({ href, icon, label }) => (
-					<a href={href} class="social">
+					<a href={href} class="social icon-button">
 						<span class="sr-only">{label}</span>
 						<Icon icon={icon} />
 					</a>
@@ -90,7 +90,7 @@ const isCurrentPage = (href: string) => {
 		<div class="menu-footer">
 			<div class="socials">
 				{iconLinks.map(({ href, icon, label }) => (
-					<a href={href} class="social">
+					<a href={href} class="social icon-button">
 						<span class="sr-only">{label}</span>
 						<Icon icon={icon} />
 					</a>
@@ -179,11 +179,6 @@ const isCurrentPage = (href: string) => {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-	}
-
-	.header-social {
-		font-size: var(--text-xl);
-		padding: 0.5rem;
 	}
 
 	.header-theme-toggle {
@@ -283,6 +278,32 @@ const isCurrentPage = (href: string) => {
 
 	.social:hover,
 	.social:focus {
+		color: var(--accent-text-over);
+	}
+
+	/* Social links as round glass buttons, matching the theme toggle. */
+	.social.icon-button {
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 1px solid var(--glass-border);
+		border-radius: 999rem;
+		background: var(--glass-bg);
+		backdrop-filter: var(--glass-blur);
+		-webkit-backdrop-filter: var(--glass-blur);
+		box-shadow: var(--shadow-sm);
+		color: var(--accent-regular);
+		font-size: 1.1rem;
+		transition:
+			color var(--theme-transition),
+			background-color var(--theme-transition);
+	}
+
+	.social.icon-button:hover,
+	.social.icon-button:focus-visible {
+		background: var(--accent-regular);
 		color: var(--accent-text-over);
 	}
 
