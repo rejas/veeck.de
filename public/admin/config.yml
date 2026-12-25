@@ -2,7 +2,6 @@ backend:
   name: github
   repo: rejas/veeck.de
   branch: main
-  base_url: https://veeck.de # Netlify hosts the GitHub OAuth handshake (see README.md)
   squash_merges: true # merge each post PR as a single commit
 
 # Save -> create branch cms/blog/<slug> + open a PR; publish -> merge PR. Never commits to main directly.

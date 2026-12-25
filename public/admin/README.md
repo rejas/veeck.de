@@ -33,11 +33,11 @@ Login uses **Netlify's built-in GitHub OAuth provider** — no serverless functi
 2. **Register it with Netlify** — Netlify site → Site configuration → Access control → OAuth →
    Install provider → **GitHub**, and paste the OAuth App's **Client ID** and **Client Secret**.
 
-That's it. `config.yml`'s `backend.base_url: https://veeck.de` routes the login handshake through
-Netlify's provider.
+That's it. `config.yml` needs no `base_url`: Decap uses `https://api.netlify.com` by default, which routes
+the login handshake through Netlify's provider.
 
 > If Netlify's built-in provider is ever unavailable, run a small GitHub OAuth relay (a Netlify
-> Function or a Cloudflare Worker) and point `backend.base_url` / `auth_endpoint` at it instead.
+> Function or a Cloudflare Worker) and point `backend.base_url` / `auth_endpoint` at it.
 
 ## Local testing (no OAuth needed)
 
