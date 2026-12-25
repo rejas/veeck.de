@@ -1,0 +1,160 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+import Hero from './Hero.astro';
+
+interface Props {
+	title: string;
+	tagline?: string;
+	image: ImageMetadata;
+	imageAlt: string;
+	align?: 'start' | 'center';
+	/** object-position for the banner crop, e.g. 'center 25%' to keep faces in view */
+	imagePosition?: string;
+}
+
+const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'center' } = Astro.props;
+---
+
+<!-- div, not header: pages wrap this in their own <header>, and the
+     page-level header styles (content.css) must not leak into the banner -->
+<div class="category-hero">
+	<figure class="category-hero-figure">
+		<Image
+			src={image}
+			alt={imageAlt}
+			widths={[480, 800, 1440]}
+			sizes="100vw"
+			style={`object-position: ${imagePosition}`}
+			loading="eager"
+			fetchpriority="high"
+		/>
+	</figure>
+	<div class:list={['category-hero-content', align]}>
+		<Hero title={title} tagline={tagline} align={align}>
+			<slot />
+		</Hero>
+	</div>
+</div>
+
+<style>
+	.category-hero {
+		position: relative;
+		border-radius: 1.75rem;
+		overflow: hidden;
+		border: 1px solid var(--glass-border);
+		box-shadow: var(--shadow-lg);
+	}
+
+	.category-hero-figure {
+		position: relative;
+		margin: 0;
+		/* keep the duotone blend scoped to the photo: without isolation the
+		   overlapping scrim can make the browser blend against the page instead */
+		isolation: isolate;
+	}
+
+	.category-hero-figure :global(img) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		filter: grayscale(0.7) contrast(1.05);
+	}
+
+	/* brand duotone: tint the grayscale photo with the accent gradient */
+	.category-hero-figure::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--gradient-accent);
+		mix-blend-mode: color;
+		opacity: 0.8;
+		pointer-events: none;
+	}
+
+	.category-hero-content {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: 1.5rem;
+		/* frost the whole photo, then lay an accent-tinted scrim on top so
+		   title and tagline stay readable without a separate bordered card */
+		backdrop-filter: var(--glass-blur-sm);
+		-webkit-backdrop-filter: var(--glass-blur-sm);
+		background: radial-gradient(
+			ellipse at center,
+			color-mix(in srgb, var(--accent-scrim) 60%, transparent) 0%,
+			color-mix(in srgb, var(--accent-scrim) 25%, transparent) 75%
+		);
+	}
+
+	.category-hero-content :global(.hero) {
+		padding: 1.25rem 1.75rem;
+	}
+
+	.category-hero-content :global(.title) {
+		color: #fff;
+		text-shadow: 0 2px 12px rgba(9, 6, 16, 0.5);
+	}
+
+	.category-hero-content :global(.tagline) {
+		color: #eae6f5;
+		text-shadow: 0 1px 8px rgba(9, 6, 16, 0.6);
+	}
+
+	/* pills lose their glass chip styling on the banner and render as plain text */
+	.category-hero-content :global(.pill) {
+		padding: 0;
+		border: none;
+		background: none;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		box-shadow: none;
+		color: #eae6f5;
+		text-shadow: 0 1px 8px rgba(9, 6, 16, 0.6);
+	}
+
+	.category-hero-content :global(.tags),
+	.category-hero-content :global(.roles) {
+		gap: 0.75rem;
+	}
+
+	.category-hero-content :global(.pill + .pill)::before {
+		content: '·';
+		margin-right: 0.5rem;
+	}
+
+	.category-hero-content.center :global(.tags),
+	.category-hero-content.center :global(.roles) {
+		justify-content: center;
+	}
+
+	/* start-aligned variant: text sits on the left, scrim darkens from the left */
+	.category-hero-content.start {
+		justify-items: start;
+		background: linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--accent-scrim) 65%, transparent) 0%,
+			color-mix(in srgb, var(--accent-scrim) 35%, transparent) 45%,
+			color-mix(in srgb, var(--accent-scrim) 5%, transparent) 75%
+		);
+	}
+
+	@media (min-width: 50em) {
+		.category-hero {
+			border-radius: 2.25rem;
+		}
+
+		.category-hero-figure :global(img) {
+			aspect-ratio: 3 / 1;
+			max-height: 20rem;
+		}
+
+		.category-hero-content.start {
+			padding: 3rem;
+		}
+	}
+</style>

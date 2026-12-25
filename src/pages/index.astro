@@ -17,26 +17,19 @@ import { BeanHead } from 'beanheads/dist';
 import TravelPreview from '../components/previews/TravelPreview.astro';
 import GalleryPreview from '../components/previews/GalleryPreview.astro';
 import BlogPreview from '../components/previews/BlogPreview.astro';
+import { sortByDateDesc } from '../lib/sort';
 
 // Content Fetching: List four most recent blog posts
-const blog = (await getCollection('blog'))
-	.sort((a, b) => b.data.first_published.valueOf() - a.data.first_published.valueOf())
-	.slice(0, 4);
+const blog = sortByDateDesc(await getCollection('blog'), 'first_published').slice(0, 4);
 
 // Content Fetching: List four most recent projects
-const projects = (await getCollection('projects'))
-	.sort((a, b) => b.data.first_published.valueOf() - a.data.first_published.valueOf())
-	.slice(0, 4);
+const projects = sortByDateDesc(await getCollection('projects'), 'first_published').slice(0, 4);
 
 // Content Fetching: List four most recent travels
-const travels = (await getCollection('travels'))
-	.sort((a, b) => b.data.first_published.valueOf() - a.data.first_published.valueOf())
-	.slice(0, 4);
+const travels = sortByDateDesc(await getCollection('travels'), 'first_published').slice(0, 4);
 
 // Content Fetching: List four most recent galleries
-const galleries = (await getCollection('galleries'))
-	.sort((a, b) => b.data.last_modified.valueOf() - a.data.last_modified.valueOf())
-	.slice(0, 4);
+const galleries = sortByDateDesc(await getCollection('galleries'), 'last_modified').slice(0, 4);
 
 // Full Astro Component Syntax:
 // https://docs.astro.build/basics/astro-components/
@@ -52,33 +45,44 @@ const galleries = (await getCollection('galleries'))
 					align="start"
 				>
 					<div class="roles">
-						<Pill><Icon icon="code" size="1.33em" />Computerschlampe</Pill>
-						<Pill><Icon icon="camera" size="1.33em" />Hoffotograf</Pill>
-						<Pill><Icon icon="pencil-line" size="1.33em" />Terrorpoet</Pill>
+						<Pill>
+							<Icon icon="code" size="1.33em" />
+							Computerschlampe
+						</Pill>
+						<Pill>
+							<Icon icon="camera" size="1.33em" />
+							Hoffotograf
+						</Pill>
+						<Pill>
+							<Icon icon="pencil-line" size="1.33em" />
+							Terrorpoet
+						</Pill>
 					</div>
 				</Hero>
 
-				<BeanHead
-					accessory="shades"
-					body="chest"
-					circleColor="blue"
-					clothing="dressShirt"
-					clothingColor="black"
-					eyebrows="raised"
-					eyes="simple"
-					faceMask={false}
-					faceMaskColor="white"
-					facialHair="mediumBeard"
-					graphic="react"
-					hair="none"
-					hairColor="white"
-					hat="none"
-					hatColor="blue"
-					lashes={false}
-					lipColor="red"
-					mouth="openSmile"
-					skinTone="light"
-				/>
+				<div class="avatar">
+					<BeanHead
+						accessory="shades"
+						body="chest"
+						circleColor="blue"
+						clothing="dressShirt"
+						clothingColor="black"
+						eyebrows="raised"
+						eyes="simple"
+						faceMask={false}
+						faceMaskColor="white"
+						facialHair="mediumBeard"
+						graphic="react"
+						hair="none"
+						hairColor="white"
+						hat="none"
+						hatColor="blue"
+						lashes={false}
+						lipColor="red"
+						mouth="openSmile"
+						skinTone="light"
+					/>
+				</div>
 			</header>
 		</div>
 
@@ -91,13 +95,11 @@ const galleries = (await getCollection('galleries'))
 
 				<div class="gallery">
 					<Grid variant="offset">
-						{
-							blog.map((post) => (
-								<li>
-									<BlogPreview post={post} />
-								</li>
-							))
-						}
+						{blog.map((post) => (
+							<li>
+								<BlogPreview post={post} />
+							</li>
+						))}
 					</Grid>
 				</div>
 
@@ -117,13 +119,11 @@ const galleries = (await getCollection('galleries'))
 
 				<div class="gallery">
 					<Grid variant="offset">
-						{
-							projects.map((project) => (
-								<li>
-									<PortfolioPreview project={project} />
-								</li>
-							))
-						}
+						{projects.map((project) => (
+							<li>
+								<PortfolioPreview project={project} />
+							</li>
+						))}
 					</Grid>
 				</div>
 
@@ -143,13 +143,11 @@ const galleries = (await getCollection('galleries'))
 
 				<div class="gallery">
 					<Grid variant="offset">
-						{
-							travels.map((travel) => (
-								<li>
-									<TravelPreview travel={travel} />
-								</li>
-							))
-						}
+						{travels.map((travel) => (
+							<li>
+								<TravelPreview travel={travel} />
+							</li>
+						))}
 					</Grid>
 				</div>
 
@@ -169,13 +167,11 @@ const galleries = (await getCollection('galleries'))
 
 				<div class="gallery">
 					<Grid variant="offset">
-						{
-							galleries.map((gallery) => (
-								<li>
-									<GalleryPreview gallery={gallery} />
-								</li>
-							))
-						}
+						{galleries.map((gallery) => (
+							<li>
+								<GalleryPreview gallery={gallery} />
+							</li>
+						))}
 					</Grid>
 				</div>
 
@@ -214,6 +210,7 @@ const galleries = (await getCollection('galleries'))
 
 <style>
 	.hero {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -224,32 +221,51 @@ const galleries = (await getCollection('galleries'))
 		display: none;
 	}
 
-	.hero img {
-		aspect-ratio: 5 / 4;
-		object-fit: cover;
-		object-position: top;
-		border-radius: 1.5rem;
-		box-shadow: var(--shadow-md);
+	/* The beanheads SVG reserves ~24% of its height for hair/hats we don't use
+	   (hair="none", hat="none"), which reads as dead space above the head.
+	   Crop it by shifting the SVG up inside a container of matching height;
+	   the shifted-away area is transparent, so nothing needs clipping. */
+	.avatar {
+		width: 100%;
+		max-width: 16rem;
+		aspect-ratio: 1000 / 800;
+	}
+
+	.avatar svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		/* leaves a little headroom above the skull so its outline isn't clipped
+		   flush against the container edge (see aspect-ratio above) */
+		transform: translateY(-20%);
+		/* neumorphic shadow cast by the figure itself (not a surrounding card) */
+		filter: drop-shadow(6px 6px 8px var(--neu-dark)) drop-shadow(-6px -6px 8px var(--neu-light));
+	}
+
+	/* the backdrop circle becomes the glass pane */
+	.avatar svg :global(g > circle:first-child) {
+		fill: var(--glass-bg-strong);
+		stroke: var(--glass-border);
+		stroke-width: 4px;
 	}
 
 	@media (min-width: 50em) {
 		.hero {
 			display: grid;
-			grid-template-columns: 6fr 4fr;
+			grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
 			padding-inline: 2.5rem;
-			gap: 3.75rem;
+			gap: clamp(2rem, 5vw, 3.75rem);
 		}
 
 		.roles {
 			margin-top: 0.5rem;
 			display: flex;
+			flex-wrap: wrap;
 			gap: 0.5rem;
 		}
 
-		.hero img {
-			aspect-ratio: 3 / 4;
-			border-radius: 4.5rem;
-			object-fit: cover;
+		.avatar {
+			max-width: none;
 		}
 	}
 
@@ -262,30 +278,6 @@ const galleries = (await getCollection('galleries'))
 
 	.with-background {
 		position: relative;
-	}
-
-	.with-background::before {
-		--hero-bg: var(--bg-image-subtle-2);
-
-		content: '';
-		position: absolute;
-		pointer-events: none;
-		left: 50%;
-		width: 100vw;
-		aspect-ratio: calc(2.25 / var(--bg-scale));
-		top: 0;
-		transform: translateY(-75%) translateX(-50%);
-		background:
-			url('/assets/backgrounds/noise.png') top center/220px repeat,
-			var(--hero-bg) center center / var(--bg-gradient-size) no-repeat,
-			var(--gray-999);
-		background-blend-mode: overlay, normal, normal, normal;
-		mix-blend-mode: var(--bg-blend-mode);
-		z-index: -1;
-	}
-
-	.with-background.bg-variant::before {
-		--hero-bg: var(--bg-image-subtle-1);
 	}
 
 	.section-header {
@@ -342,10 +334,12 @@ const galleries = (await getCollection('galleries'))
 		justify-content: center;
 		align-items: center;
 		text-align: center;
-		border: 1px solid var(--gray-800);
+		border: 1px solid var(--glass-border);
 		border-radius: 1.5rem;
 		color: var(--gray-300);
-		background: var(--gradient-subtle);
+		background: var(--glass-bg);
+		backdrop-filter: var(--glass-blur);
+		-webkit-backdrop-filter: var(--glass-blur);
 		box-shadow: var(--shadow-sm);
 	}
 

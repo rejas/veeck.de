@@ -11,17 +11,23 @@
 
 <dialog class="lightbox" aria-label="Image viewer">
 	<button type="button" class="lb-btn lb-close" aria-label="Close">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"></path></svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M6 6 18 18M18 6 6 18"></path>
+		</svg>
 	</button>
 	<button type="button" class="lb-btn lb-prev" aria-label="Previous image">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M15 5 8 12l7 7"></path>
+		</svg>
 	</button>
 	<figure class="lb-figure">
 		<img class="lb-image" src="" alt="" />
 		<figcaption class="lb-caption"></figcaption>
 	</figure>
 	<button type="button" class="lb-btn lb-next" aria-label="Next image">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M9 5l7 7-7 7"></path>
+		</svg>
 	</button>
 </dialog>
 
@@ -61,6 +67,12 @@
 		transform: translateX(-50%);
 		max-width: min(92vw, 65ch);
 		margin: 0;
+		padding: 0.5rem 1.25rem;
+		border-radius: 999rem;
+		background: oklch(20% 0 0 / 45%);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border: 1px solid hsla(0, 0%, 100%, 0.2);
 		color: oklch(95% 0 0);
 		text-align: center;
 		text-wrap: pretty;
@@ -74,11 +86,14 @@
 		place-items: center;
 		width: 3rem;
 		height: 3rem;
-		border: 0;
+		border: 1px solid hsla(0, 0%, 100%, 0.2);
 		border-radius: 50%;
-		background: oklch(0% 0 0 / 50%);
+		background: oklch(20% 0 0 / 45%);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
 		color: #fff;
 		cursor: pointer;
+		transition: background var(--theme-transition);
 	}
 	.lb-btn svg {
 		width: 1.5rem;
