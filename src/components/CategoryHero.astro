@@ -45,10 +45,13 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 		overflow: hidden;
 		border: 1px solid var(--glass-border);
 		box-shadow: var(--shadow-lg);
+		/* lets the content size its minimum height relative to the card width */
+		container-type: inline-size;
 	}
 
 	.category-hero-figure {
-		position: relative;
+		position: absolute;
+		inset: 0;
 		margin: 0;
 		/* keep the duotone blend scoped to the photo: without isolation the
 		   overlapping scrim can make the browser blend against the page instead */
@@ -58,7 +61,7 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 	.category-hero-figure :global(img) {
 		display: block;
 		width: 100%;
-		aspect-ratio: 4 / 3;
+		height: 100%;
 		object-fit: cover;
 		filter: grayscale(0.7) contrast(1.05);
 	}
@@ -75,11 +78,14 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 	}
 
 	.category-hero-content {
-		position: absolute;
-		inset: 0;
+		position: relative;
+		/* 4:3 is only the minimum: long titles or many tags grow the card
+		   instead of being clipped */
+		min-height: 75cqw;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		place-items: center;
-		padding: 1.5rem;
+		padding: 1rem;
 		/* frost the whole photo, then lay an accent-tinted scrim on top so
 		   title and tagline stay readable without a separate bordered card */
 		backdrop-filter: var(--glass-blur-sm);
@@ -92,7 +98,14 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 	}
 
 	.category-hero-content :global(.hero) {
-		padding: 1.25rem 1.75rem;
+		padding: 1rem 0.5rem;
+	}
+
+	/* long (German) words hyphenate instead of widening the card */
+	.category-hero-content :global(.title),
+	.category-hero-content :global(.tagline) {
+		hyphens: auto;
+		overflow-wrap: anywhere;
 	}
 
 	.category-hero-content :global(.title) {
@@ -115,16 +128,18 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 		box-shadow: none;
 		color: #eae6f5;
 		text-shadow: 0 1px 8px rgba(9, 6, 16, 0.6);
+		white-space: normal;
 	}
 
 	.category-hero-content :global(.tags),
 	.category-hero-content :global(.roles) {
+		flex-wrap: wrap;
 		gap: 0.75rem;
 	}
 
-	.category-hero-content :global(.pill + .pill)::before {
+	.category-hero-content :global(.pill:not(:last-child))::after {
 		content: '·';
-		margin-right: 0.5rem;
+		margin-left: 0.25rem;
 	}
 
 	.category-hero-content.center :global(.tags),
@@ -148,9 +163,13 @@ const { title, tagline, image, imageAlt, align = 'center', imagePosition = 'cent
 			border-radius: 2.25rem;
 		}
 
-		.category-hero-figure :global(img) {
-			aspect-ratio: 3 / 1;
-			max-height: 20rem;
+		.category-hero-content {
+			min-height: min(33.333cqw, 20rem);
+			padding: 1.5rem;
+		}
+
+		.category-hero-content :global(.hero) {
+			padding: 1.25rem 1.75rem;
 		}
 
 		.category-hero-content.start {
