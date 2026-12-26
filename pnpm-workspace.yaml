@@ -9,6 +9,14 @@ overrides:
   'tar': '^8.0.5'
   # glob 13.x has GHSA-qxr8-q827-836c, fixed only in 14.0.6 (via @vercel/nft).
   'glob@13': '^14.0.6'
+  # GHSA fixes that the parents' ranges don't reach yet:
+  # @shuding/opentype.js (via satori) and postcss-css-variables (via tw-to-css).
+  'fflate@>=0.7.0 <0.7.5': '^0.7.5'
+  'postcss@<8.5.23': '^8.5.23'
+  # svgo still depends on css-what 7 / css-select 6; fixed only in the next
+  # majors. Drop both once svgo moves on.
+  'css-what@<8.1.0': '^8.1.0'
+  'css-select@<7': '^7.0.0'
 # pnpm 11 requires an explicit decision on which dependencies may run
 # install/build scripts. None are needed for our build: these packages ship
 # prebuilt binaries, and under pnpm 10 they were all ignored while the build
