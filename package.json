@@ -11,7 +11,7 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@12.26.0",
+	"packageManager": "pnpm@12.31.0",
 	"scripts": {
 		"--- MAIN SCRIPTS ---": "------------------------------------------------------------",
 		"start": "pnpm run dev",
@@ -39,15 +39,15 @@
 		"pre-commit": "lint-staged"
 	},
 	"dependencies": {
-		"@astrojs/mdx": "^8.1.6",
-		"@astrojs/netlify": "^8.2.14",
-		"@astrojs/react": "^7.1.9",
+		"@astrojs/mdx": "^8.2.1",
+		"@astrojs/netlify": "^8.3.0",
+		"@astrojs/react": "^7.1.11",
 		"@astrojs/rss": "^4.0.20",
-		"@astrojs/sitemap": "^3.7.7",
-		"@fontsource/josefin-sans": "^5.3.0",
-		"@types/react": "^19.3.3",
+		"@astrojs/sitemap": "^3.7.8",
+		"@fontsource/josefin-sans": "^5.3.1",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"astro": "^7.4.14",
+		"astro": "^7.5.3",
 		"astro-opengraph-images": "^1.20.4",
 		"astro-seo": "^1.2.0",
 		"beanheads": "^0.3.3",
@@ -61,17 +61,17 @@
 		"@astrojs/check": "^0.9.12",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
-		"@rollup/plugin-yaml": "^5.0.1",
-		"@trivago/prettier-plugin-sort-imports": "^6.0.3",
-		"eslint": "^10.16.0",
+		"@rollup/plugin-yaml": "^5.1.0",
+		"@trivago/prettier-plugin-sort-imports": "~6.0.3",
+		"eslint": "^10.17.0",
 		"eslint-plugin-astro": "^3.2.3",
 		"husky": "^9.1.7",
-		"lint-staged": "^17.6.3",
-		"prettier": "^3.10.2",
+		"lint-staged": "^17.7.1",
+		"prettier": "^3.10.3",
 		"prettier-plugin-astro": "^1.1.2",
 		"sharp": "^0.35.6",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.74.0"
+		"typescript-eslint": "^8.77.0"
 	},
 	"lint-staged": {
 		"**/*": "prettier --write --ignore-unknown"
