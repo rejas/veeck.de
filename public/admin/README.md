@@ -61,7 +61,7 @@ Decap's local backend writes directly to your working tree, so you can try the e
 ## Updating the CMS bundle
 
 `decap-cms.js` is a **pinned, self-hosted** copy of Decap CMS (required by the site CSP, which only
-allows scripts from `'self'`). Current version: **decap-cms 3.14.1**.
+allows scripts from `'self'`). Current version: **decap-cms 3.20.0**.
 
 To update, re-download the same version tag you want and bump this note:
 
